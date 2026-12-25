@@ -1,0 +1,10 @@
+# Secretos y configuración local
+.env
+
+# Datos de las aplicaciones (contienen API keys y contraseñas)
+config/
+
+# Copias de seguridad y temporales
+*.bak
+*.tar.gz
+*.zip

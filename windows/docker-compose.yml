@@ -1,0 +1,130 @@
+# Servidor multimedia: Jellyfin + Radarr + Sonarr + Prowlarr + Bazarr + qBittorrent
+# Versión para WINDOWS (Docker Desktop con WSL 2). Lee antes README.md de esta carpeta.
+#
+# Diferencias con la versión de Linux:
+#  - La CONFIGURACIÓN de cada aplicación va en volúmenes de Docker (no en carpetas de Windows),
+#    porque las bases de datos SQLite de Radarr/Sonarr/Prowlarr/Bazarr dan errores de bloqueo
+#    cuando están en un disco NTFS montado en el contenedor.
+#  - Solo la carpeta de MEDIOS (películas, series, descargas) es una carpeta normal de Windows.
+#  - Se usa la sintaxis larga de "volumes" para que las rutas con letra de unidad (D:/Media)
+#    no den problemas.
+#
+# Los contenedores se ven entre sí por el nombre del servicio
+# (por ejemplo http://radarr:7878 o http://qbittorrent:8080).
+
+name: media-server
+
+services:
+  jellyfin:
+    image: jellyfin/jellyfin:latest
+    container_name: jellyfin
+    environment:
+      - TZ=${TZ:-Europe/Madrid}
+    volumes:
+      - jellyfin_config:/config
+      - jellyfin_cache:/cache
+      - type: bind
+        source: ${MEDIA_DIR:?Falta MEDIA_DIR en el archivo .env}
+        target: /data
+        read_only: true
+    ports:
+      - "8096:8096"
+    restart: unless-stopped
+
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent:latest
+    container_name: qbittorrent
+    environment:
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+      - TZ=${TZ:-Europe/Madrid}
+      - WEBUI_PORT=8080
+      - TORRENTING_PORT=6881
+    volumes:
+      - qbittorrent_config:/config
+      - type: bind
+        source: ${MEDIA_DIR}
+        target: /data
+    ports:
+      - "8080:8080"       # panel web
+      - "6881:6881"       # conexiones entrantes de torrents (TCP)
+      - "6881:6881/udp"   # conexiones entrantes de torrents (UDP)
+    restart: unless-stopped
+
+  prowlarr:
+    image: lscr.io/linuxserver/prowlarr:latest
+    container_name: prowlarr
+    environment:
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+      - TZ=${TZ:-Europe/Madrid}
+    volumes:
+      - prowlarr_config:/config
+    ports:
+      - "9696:9696"
+    restart: unless-stopped
+
+  radarr:
+    image: lscr.io/linuxserver/radarr:latest
+    container_name: radarr
+    environment:
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+      - TZ=${TZ:-Europe/Madrid}
+    volumes:
+      - radarr_config:/config
+      - type: bind
+        source: ${MEDIA_DIR}
+        target: /data
+    ports:
+      - "7878:7878"
+    restart: unless-stopped
+
+  sonarr:
+    image: lscr.io/linuxserver/sonarr:latest
+    container_name: sonarr
+    environment:
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+      - TZ=${TZ:-Europe/Madrid}
+    volumes:
+      - sonarr_config:/config
+      - type: bind
+        source: ${MEDIA_DIR}
+        target: /data
+    ports:
+      - "8989:8989"
+    restart: unless-stopped
+
+  bazarr:
+    image: lscr.io/linuxserver/bazarr:latest
+    container_name: bazarr
+    environment:
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+      - TZ=${TZ:-Europe/Madrid}
+    volumes:
+      - bazarr_config:/config
+      - type: bind
+        source: ${MEDIA_DIR}
+        target: /data
+    ports:
+      - "6767:6767"
+    restart: unless-stopped
+
+# Nombres explícitos para que las copias de seguridad sean fáciles de escribir
+volumes:
+  jellyfin_config:
+    name: jellyfin_config
+  jellyfin_cache:
+    name: jellyfin_cache
+  qbittorrent_config:
+    name: qbittorrent_config
+  prowlarr_config:
+    name: prowlarr_config
+  radarr_config:
+    name: radarr_config
+  sonarr_config:
+    name: sonarr_config
+  bazarr_config:
+    name: bazarr_config
