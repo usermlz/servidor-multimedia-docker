@@ -90,9 +90,6 @@ MEDIA_DIR/                 (en tu disco, por ejemplo D:\Media; se monta como /da
 - **Tailscale protege el acceso a tu servidor, no oculta tu tráfico de descarga**: ese tráfico sale por la IP de tu conexión.
 - Mantén las imágenes actualizadas (`docker compose pull` y `docker compose up -d`).
 
-## Licencia
-
-Elige la que prefieras (por ejemplo MIT) y añade un archivo `LICENSE`.
 
 
 
